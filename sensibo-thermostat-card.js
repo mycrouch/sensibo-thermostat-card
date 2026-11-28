@@ -32,7 +32,7 @@
  * YAML extras: timer_options:[minutes], timer_switch, timer_end, colors:{mode:css}.
  */
 (() => {
-  const VERSION = "1.9.0";
+  const VERSION = "1.9.1";
   // Assist positions offered by the segmented control (input_select mode)
   const ASSIST_POS = [
     { v: "off", label: "Off" },
@@ -194,8 +194,20 @@
       };
       if (this._c.style === "light") this._c.style = "pastel"; // airtouch-card alias
       if (!THEMES[this._c.style]) this._c.style = "pastel";
-      // Timer dropdown options: explicit list, or 0..max at interval steps
-      if (!this._c.timer_options) {
+      // Timer dropdown options: explicit list, or 0..max at interval steps.
+      // Explicit entries are coerced to non-negative finite numbers; an
+      // empty or invalid list falls back to the generated one.
+      if (Array.isArray(this._c.timer_options)) {
+        this._c.timer_options = [
+          ...new Set(
+            this._c.timer_options
+              .filter((m) => m !== null && m !== "")
+              .map(Number)
+              .filter((m) => Number.isFinite(m) && m >= 0)
+          ),
+        ];
+      }
+      if (!Array.isArray(this._c.timer_options) || !this._c.timer_options.length) {
         const step = Math.max(1, this._c.interval_minutes);
         const opts = [0];
         for (let m = step; m <= this._c.max_minutes; m += step) opts.push(m);
@@ -433,7 +445,7 @@
       <span class="lbl" id="timerlbl">Timer</span>
       <select id="timersel">
         ${topts
-          .map((m) => `<option value="${m}">${fmtDur(m)}</option>`)
+          .map((m) => `<option value="${esc(m)}">${esc(fmtDur(m))}</option>`)
           .join("")}
       </select>
     </div>
